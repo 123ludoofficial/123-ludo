@@ -1,0 +1,584 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile, coin/diamond wallets, career statistics, daily streak, skins, and settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "playerCode": { "type": "string", "description": "Unique 123G-XXXXXX (guest) or PK-XXXXXX player identifier." },
+        "displayName": { "type": "string", "description": "Player display name (1..30 chars)." },
+        "avatarIndex": { "type": "integer", "description": "Selected avatar preset index (0..7)." },
+        "frameId": { "type": "string", "description": "Equipped avatar frame ID." },
+        "accountType": { "type": "string", "enum": ["GUEST", "GOOGLE", "EMAIL"], "description": "Authentication account type." },
+        "linkedEmail": { "type": "string", "description": "Linked email address for upgraded accounts (empty for guest)." },
+        "suspended": { "type": "boolean", "description": "Whether the player account is suspended by an owner." },
+        "suspensionReason": { "type": "string", "description": "Moderation reason when suspended." },
+        "level": { "type": "integer", "description": "Player progression level (>= 1)." },
+        "xp": { "type": "integer", "description": "Accumulated experience points (>= 0)." },
+        "coins": { "type": "integer", "description": "Gold coin balance (>= 0)." },
+        "diamonds": { "type": "integer", "description": "Diamond balance (>= 0)." },
+        "matchesPlayed": { "type": "integer", "description": "Total matches played (>= 0)." },
+        "wins": { "type": "integer", "description": "Total matches won (>= 0)." },
+        "captures": { "type": "integer", "description": "Total opponent tokens captured (>= 0)." },
+        "winStreak": { "type": "integer", "description": "Current consecutive win streak (>= 0)." },
+        "dailyStreakDay": { "type": "integer", "description": "Number of days claimed in current 7-day cycle (0..7)." },
+        "lastDailyClaimDayKey": { "type": "string", "description": "YYYY-MM-DD key of last daily reward claim." },
+        "lastWheelSpinDayKey": { "type": "string", "description": "YYYY-MM-DD key of last free lucky wheel spin." },
+        "unlockedSkins": { "type": "array", "description": "Owned dice/board/frame skin IDs (max 30)." },
+        "equippedDiceSkin": { "type": "string", "description": "Currently equipped 3D dice skin ID." },
+        "equippedBoardSkin": { "type": "string", "description": "Currently equipped board theme ID." },
+        "soundEnabled": { "type": "boolean", "description": "Sound effects toggle." },
+        "musicEnabled": { "type": "boolean", "description": "Ambient music toggle." },
+        "hapticsEnabled": { "type": "boolean", "description": "Haptic feedback toggle." },
+        "autoMoveEnabled": { "type": "boolean", "description": "Auto-move single legal token toggle." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of account creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": [
+        "userId", "playerCode", "displayName", "avatarIndex", "frameId",
+        "level", "xp", "coins", "diamonds", "matchesPlayed", "wins",
+        "captures", "winStreak", "dailyStreakDay", "lastDailyClaimDayKey",
+        "lastWheelSpinDayKey", "unlockedSkins", "equippedDiceSkin",
+        "equippedBoardSkin", "soundEnabled", "musicEnabled",
+        "hapticsEnabled", "autoMoveEnabled", "createdAt", "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Coin or diamond ledger entry for a player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "currency": { "type": "string", "enum": ["COINS", "DIAMONDS"] },
+        "amount": { "type": "integer" },
+        "category": { "type": "string", "enum": ["MATCH_WIN", "MATCH_ENTRY", "DAILY_REWARD", "LUCKY_WHEEL", "STORE_PURCHASE", "EVENT_REWARD", "STARTER_BONUS", "ADMIN_REWARD", "ADMIN_ADJUSTMENT", "VOICE_GIFT_SENT", "VOICE_GIFT_RECEIVED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "currency", "amount", "category", "createdAt"]
+    },
+    "MatchHistoryEntry": {
+      "title": "MatchHistoryEntry",
+      "description": "Immutable match history record stored under the player's match_history subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "modeLabel": { "type": "string" },
+        "won": { "type": "boolean" },
+        "entryStake": { "type": "integer" },
+        "netCoins": { "type": "integer" },
+        "captures": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "offlineRecorded": { "type": "boolean" },
+        "playedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "modeLabel", "won", "entryStake", "netCoins", "captures", "xpEarned", "offlineRecorded", "playedAtMs", "createdAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Friend record stored under the owner's friends subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "friendUid": { "type": "string" },
+        "friendPlayerCode": { "type": "string" },
+        "friendName": { "type": "string" },
+        "friendAvatarIndex": { "type": "integer" },
+        "friendLevel": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ONLINE", "IN_GAME", "OFFLINE", "PENDING"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "friendUid", "friendPlayerCode", "friendName", "friendAvatarIndex", "friendLevel", "status", "createdAt", "updatedAt"]
+    },
+    "NotificationEntry": {
+      "title": "NotificationEntry",
+      "description": "In-app notification item for rewards, matches, and events.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string", "enum": ["REWARD", "MATCH", "FRIEND", "EVENT", "SYSTEM"] },
+        "unread": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "type", "unread", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public Pakistan leaderboard & player code directory entry (non-PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "playerCode": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarIndex": { "type": "integer" },
+        "frameId": { "type": "string" },
+        "level": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ONLINE", "IN_GAME", "OFFLINE"] },
+        "publicEntry": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "playerCode", "displayName", "avatarIndex", "frameId", "level", "wins", "coins", "status", "publicEntry", "updatedAt"]
+    },
+    "MatchRoom": {
+      "title": "MatchRoom",
+      "description": "Real-time online Ludo match room and synchronized 15x15 board token state.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "roomName": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["WAITING", "PLAYING", "FINISHED", "CLOSED"] },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "hasPassword": { "type": "boolean" },
+        "passwordSalt": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "ruleVariant": { "type": "string", "enum": ["CLASSIC", "FAST_SPAWN", "NO_MERCY"] },
+        "locked": { "type": "boolean" },
+        "maxPlayers": { "type": "integer" },
+        "entryStake": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "playerNames": { "type": "array" },
+        "playerAvatars": { "type": "array" },
+        "playerCodes": { "type": "array" },
+        "playerLevels": { "type": "array" },
+        "readyUids": { "type": "array" },
+        "kickedUids": { "type": "array" },
+        "closeReason": { "type": "string" },
+        "currentTurnIndex": { "type": "integer" },
+        "lastDiceValue": { "type": "integer" },
+        "consecutiveSixes": { "type": "integer" },
+        "winnerIndex": { "type": "integer" },
+        "boardTokensFlat": { "type": "array" },
+        "turnNonce": { "type": "integer" },
+        "turnDurationSec": { "type": "integer" },
+        "forfeitedUids": { "type": "array" },
+        "testMatch": { "type": "boolean" },
+        "testDiceEnabled": { "type": "boolean" },
+        "forcedDiceValue": { "type": "integer" },
+        "diceHistory": { "type": "array" },
+        "turnStartedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode", "hostUid", "status", "maxPlayers", "entryStake",
+        "memberUids", "playerNames", "playerAvatars", "currentTurnIndex",
+        "lastDiceValue", "consecutiveSixes", "winnerIndex", "boardTokensFlat",
+        "turnNonce", "turnDurationSec", "forfeitedUids", "turnStartedAt",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "RoomChatMessage": {
+      "title": "RoomChatMessage",
+      "description": "Real-time text, quick-chat, emoji, or system message inside a multiplayer Ludo room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderAvatarIndex": { "type": "integer" },
+        "senderPlayerCode": { "type": "string" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "QUICK", "EMOJI", "SYSTEM"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderUid", "senderName", "senderAvatarIndex", "senderPlayerCode", "text", "messageType", "createdAt"]
+    },
+    "FriendRequestEntry": {
+      "title": "FriendRequestEntry",
+      "description": "Two-way friend request between players.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromPlayerCode": { "type": "string" },
+        "fromName": { "type": "string" },
+        "fromAvatarIndex": { "type": "integer" },
+        "fromLevel": { "type": "integer" },
+        "toUid": { "type": "string" },
+        "toPlayerCode": { "type": "string" },
+        "toName": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fromUid", "fromPlayerCode", "fromName", "fromAvatarIndex", "fromLevel",
+        "toUid", "toPlayerCode", "toName", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "MatchInviteEntry": {
+      "title": "MatchInviteEntry",
+      "description": "Real-time invitation for a friend to join a specific Ludo match room.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "fromAvatarIndex": { "type": "integer" },
+        "toUid": { "type": "string" },
+        "roomId": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "maxPlayers": { "type": "integer" },
+        "entryStake": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fromUid", "fromName", "fromAvatarIndex", "toUid", "roomId",
+        "roomCode", "maxPlayers", "entryStake", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "MatchmakingQueueEntry": {
+      "title": "MatchmakingQueueEntry",
+      "description": "Active player availability ticket in the real-time online matchmaking queue.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "playerCode": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarIndex": { "type": "integer" },
+        "maxPlayers": { "type": "integer" },
+        "entryStake": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SEARCHING", "MATCHED", "CANCELLED"] },
+        "matchedRoomId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "playerCode", "displayName", "avatarIndex", "maxPlayers",
+        "entryStake", "status", "matchedRoomId", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminRegistryEntry": {
+      "title": "AdminRegistryEntry",
+      "description": "Verified Owner Admin registry record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER"] },
+        "customClaimVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "role", "customClaimVerified", "createdAt", "updatedAt"]
+    },
+    "DiceControlConfig": {
+      "title": "DiceControlConfig",
+      "description": "Owner-only test dice configuration strictly scoped to private dev test matches.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "forcedValue": { "type": "integer" },
+        "targetRoomId": { "type": "string" },
+        "testAnimationSkin": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "forcedValue", "targetRoomId", "testAnimationSkin", "updatedByUid", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable administrative & security audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "CRITICAL"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetId", "details", "severity", "createdAt"]
+    },
+    "SecurityAlertEntry": {
+      "title": "SecurityAlertEntry",
+      "description": "Immutable unauthorized access, auth failure, or server error alert.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "route": { "type": "string" },
+        "reason": { "type": "string" },
+        "category": { "type": "string", "enum": ["UNAUTHORIZED_ACCESS", "AUTH_FAILURE", "SERVER_ERROR", "SUSPICIOUS_TX", "DUPLICATE_ACCOUNT"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "route", "reason", "createdAt"]
+    },
+    "PlayerReportEntry": {
+      "title": "PlayerReportEntry",
+      "description": "Player abuse or match report ticket reviewed by the Owner.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "targetPlayerCode": { "type": "string" },
+        "category": { "type": "string", "enum": ["CHEATING", "ABUSE", "BUG", "PAYMENT", "ROOM", "CHAT", "VOICE_ROOM", "OTHER"] },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "RESOLVED", "DISMISSED"] },
+        "adminNote": { "type": "string" },
+        "resolvedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reporterUid", "reporterName", "targetUid", "targetPlayerCode",
+        "category", "description", "status", "adminNote", "resolvedByUid",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ManagedGameEvent": {
+      "title": "ManagedGameEvent",
+      "description": "Owner-configured live event or tournament.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "badge": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["EVENT", "TOURNAMENT"] },
+        "entryStake": { "type": "integer" },
+        "rewardCoins": { "type": "integer" },
+        "rewardDiamonds": { "type": "integer" },
+        "targetWins": { "type": "integer" },
+        "metricType": { "type": "string", "enum": ["WINS", "CAPTURES"] },
+        "startDateLabel": { "type": "string" },
+        "endDateLabel": { "type": "string" },
+        "participantCount": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "subtitle", "badge", "rewardCoins", "rewardDiamonds",
+        "targetWins", "metricType", "active", "updatedByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "RewardConfigEntry": {
+      "title": "RewardConfigEntry",
+      "description": "Global reward tuning, supported modes, and server status configuration managed by Owner.",
+      "type": "object",
+      "properties": {
+        "welcomeCoins": { "type": "integer" },
+        "dailyBaseCoins": { "type": "integer" },
+        "dailyGrandChestCoins": { "type": "integer" },
+        "wheelJackpotCoins": { "type": "integer" },
+        "matchWinXp": { "type": "integer" },
+        "matchWinBonusCoins": { "type": "integer" },
+        "referralRewardCoins": { "type": "integer" },
+        "supportedModes": { "type": "array" },
+        "notificationsEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "serverStatus": { "type": "string", "enum": ["ONLINE", "DEGRADED", "MAINTENANCE"] },
+        "agpsEnabled": { "type": "boolean" },
+        "agpsMaxSeats": { "type": "integer" },
+        "agpsGiftsEnabled": { "type": "boolean" },
+        "agpsGuestSpeakAllowed": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "welcomeCoins", "dailyBaseCoins", "dailyGrandChestCoins", "wheelJackpotCoins",
+        "matchWinXp", "maintenanceMode", "serverStatus", "updatedByUid", "updatedAt"
+      ]
+    },
+    "AnnouncementEntry": {
+      "title": "AnnouncementEntry",
+      "description": "Live broadcast announcement published by Owner.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "priority": { "type": "string", "enum": ["INFO", "EVENT", "MAINTENANCE"] },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "priority", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "VoiceRoom": {
+      "title": "VoiceRoom",
+      "description": "Real-time AGPS voice chat room with numbered microphone seats, owner controls, and gift economy.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "roomName": { "type": "string" },
+        "announcement": { "type": "string" },
+        "welcomeMessage": { "type": "string" },
+        "category": { "type": "string", "enum": ["POPULAR", "RECOMMENDED", "FRIENDS", "CHILL", "LUDO_PARTY"] },
+        "ownerUid": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "ownerAvatarIndex": { "type": "integer" },
+        "ownerPlayerCode": { "type": "string" },
+        "ownerLevel": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "hasPassword": { "type": "boolean" },
+        "passwordSalt": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "status": { "type": "string", "enum": ["LIVE", "CLOSED"] },
+        "seatCount": { "type": "integer" },
+        "seatUids": { "type": "array" },
+        "seatNames": { "type": "array" },
+        "seatAvatars": { "type": "array" },
+        "seatLevels": { "type": "array" },
+        "seatCodes": { "type": "array" },
+        "seatMutedSelf": { "type": "array" },
+        "seatMutedByOwner": { "type": "array" },
+        "seatLocked": { "type": "array" },
+        "memberUids": { "type": "array" },
+        "kickedUids": { "type": "array" },
+        "activeSpeakerCount": { "type": "integer" },
+        "totalGiftsValue": { "type": "integer" },
+        "closeReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode", "roomName", "ownerUid", "ownerName", "ownerAvatarIndex",
+        "ownerPlayerCode", "ownerLevel", "visibility", "hasPassword", "status",
+        "category", "seatCount", "seatUids", "seatNames", "seatAvatars",
+        "seatLevels", "seatCodes", "seatMutedSelf", "seatMutedByOwner",
+        "seatLocked", "memberUids", "activeSpeakerCount", "totalGiftsValue",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "VoiceRoomMessage": {
+      "title": "VoiceRoomMessage",
+      "description": "Real-time Urdu/English text, emoji, welcome, or gift announcement inside an AGPS voice chat room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderAvatarIndex": { "type": "integer" },
+        "senderPlayerCode": { "type": "string" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "EMOJI", "GIFT", "SYSTEM", "WELCOME"] },
+        "giftId": { "type": "string" },
+        "giftAmount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderUid", "senderName", "senderAvatarIndex", "senderPlayerCode", "text", "messageType", "giftId", "giftAmount", "createdAt"]
+    },
+    "VoiceRoomGiftRecord": {
+      "title": "VoiceRoomGiftRecord",
+      "description": "Gift transaction record inside an AGPS voice room with recipient claim flag.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPlayerCode": { "type": "string" },
+        "recipientUid": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "giftId": { "type": "string" },
+        "giftName": { "type": "string" },
+        "currency": { "type": "string", "enum": ["COINS", "DIAMONDS"] },
+        "costAmount": { "type": "integer" },
+        "receiverReward": { "type": "integer" },
+        "claimed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderUid", "senderName", "senderPlayerCode", "recipientUid", "recipientName", "giftId", "giftName", "currency", "costAmount", "receiverReward", "claimed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile, wallets, statistics, moderation status, and settings."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Player coin & diamond transaction ledger."
+    },
+    "/users/{userId}/match_history/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchHistoryEntry" },
+      "description": "Player immutable recent match history records."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Player friends list."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationEntry" },
+      "description": "Player notifications inbox."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public Pakistan leaderboard & player code lookup directory."
+    },
+    "/match_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MatchRoom" },
+      "description": "Online multiplayer Ludo rooms and board state."
+    },
+    "/match_rooms/{roomId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/RoomChatMessage" },
+      "description": "Real-time room lobby and match chat messages."
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequestEntry" },
+      "description": "Incoming and outgoing friend requests."
+    },
+    "/match_invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/MatchInviteEntry" },
+      "description": "Direct friend match room invitations."
+    },
+    "/matchmaking_queue/{queueUid}": {
+      "schema": { "$ref": "#/entities/MatchmakingQueueEntry" },
+      "description": "Real-time player matchmaking queue tickets."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRegistryEntry" },
+      "description": "Verified Owner Admin registry."
+    },
+    "/dice_control_config/{configId}": {
+      "schema": { "$ref": "#/entities/DiceControlConfig" },
+      "description": "Private Owner-only test dice configuration."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Immutable Owner action and security audit log."
+    },
+    "/security_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SecurityAlertEntry" },
+      "description": "Immutable unauthorized access alerts."
+    },
+    "/player_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/PlayerReportEntry" },
+      "description": "Player reports moderated by the Owner."
+    },
+    "/game_events/{eventId}": {
+      "schema": { "$ref": "#/entities/ManagedGameEvent" },
+      "description": "Live in-game events configured by the Owner."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/RewardConfigEntry" },
+      "description": "Global rewards & server status config."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/AnnouncementEntry" },
+      "description": "Live game-wide announcements."
+    },
+    "/voice_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/VoiceRoom" },
+      "description": "AGPS real-time voice chat rooms."
+    },
+    "/voice_rooms/{roomId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/VoiceRoomMessage" },
+      "description": "Real-time messages and gift notifications inside an AGPS voice room."
+    },
+    "/voice_rooms/{roomId}/gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/VoiceRoomGiftRecord" },
+      "description": "Gift transfers and claimable recipient rewards inside an AGPS voice room."
+    }
+  }
+}

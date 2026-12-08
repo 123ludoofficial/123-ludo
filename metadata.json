@@ -1,0 +1,6 @@
+{
+  "name": "123 Ludo",
+  "description": "123 Ludo Pakistan — 3D multiplayer and AI bot Ludo game with wallets, rewards, friends, and leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

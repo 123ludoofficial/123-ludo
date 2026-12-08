@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Production Strict Lockdown Ruleset (for use AFTER deploying /functions Cloud Functions)
+    // All sensitive wallet, reward, XP, leaderboard, moderation, and authoritative Ludo match mutations
+    // are executed exclusively by Firebase Admin SDK inside Cloud Functions.
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('owner', false) == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isOwnerAdmin());
+      allow list: if isOwner(userId) || isOwnerAdmin();
+      // Allow updating ONLY cosmetic profile & local audio/gameplay preferences directly when not suspended.
+      // Monetary fields (coins, diamonds, xp, level, wins, unlockedSkins, suspended) are locked!
+      allow update: if isValidId(userId) && isOwner(userId) &&
+                       existing().get('suspended', false) == false &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarIndex', 'frameId', 'accountType', 'linkedEmail',
+                         'soundEnabled', 'musicEnabled', 'hapticsEnabled', 'autoMoveEnabled', 'updatedAt'
+                       ]) &&
+                       (!('accountType' in incoming()) || incoming().accountType in ['GUEST', 'GOOGLE', 'EMAIL']) &&
+                       (!('linkedEmail' in incoming()) || (incoming().linkedEmail is string && incoming().linkedEmail.size() <= 120)) &&
+                       !(existing().get('accountType', 'GUEST') in ['GOOGLE', 'EMAIL'] &&
+                         incoming().get('accountType', 'GUEST') == 'GUEST');
+      allow create, delete: if false;
+
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && (isOwner(userId) || isOwnerAdmin());
+        allow list: if isOwner(userId) || isOwnerAdmin();
+        allow write: if false;
+      }
+
+      match /friends/{friendUid} {
+        allow get: if isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow delete: if isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+        allow create, update: if false;
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && (isOwner(userId) || isOwnerAdmin());
+        allow list: if isOwner(userId) || isOwnerAdmin();
+        allow update: if isValidId(userId) && isValidId(notifId) && isOwner(userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['unread']);
+        allow create, delete: if false;
+      }
+    }
+
+    match /leaderboard/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && resource.data.publicEntry == true;
+      allow list: if isSignedIn() && resource.data.publicEntry == true;
+      allow update: if isValidId(entryId) && isOwner(entryId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                       incoming().status in ['ONLINE', 'IN_GAME', 'OFFLINE'];
+      allow create, delete: if false;
+    }
+
+    match /friend_requests/{requestId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(requestId) &&
+                       incoming().fromUid == request.auth.uid &&
+                       incoming().status == 'PENDING';
+      allow update, delete: if false;
+    }
+
+    match /match_invites/{inviteId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /matchmaking_queue/{queueUid} {
+      allow get: if isSignedIn() && isValidId(queueUid);
+      allow list: if isSignedIn() && resource.data.status == 'SEARCHING';
+      allow create, update, delete: if isValidId(queueUid) && isOwner(queueUid);
+    }
+
+    match /match_rooms/{roomId} {
+      allow get, list: if isSignedIn() &&
+        (isOwnerAdmin() || resource.data.status == 'WAITING' || request.auth.uid in resource.data.memberUids);
+      allow write: if false;
+
+      match /messages/{msgId} {
+        allow get, list: if isSignedIn() && isValidId(roomId) && (
+          isOwnerAdmin() ||
+          request.auth.uid in get(/databases/$(database)/documents/match_rooms/$(roomId)).data.memberUids
+        );
+        allow write: if false;
+      }
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isOwnerAdmin());
+      allow list: if isOwnerAdmin();
+      allow write: if false;
+    }
+
+    match /dice_control_config/{configId} {
+      allow get, list: if isOwnerAdmin();
+      allow write: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if isOwnerAdmin();
+      allow write: if false;
+    }
+
+    match /security_alerts/{alertId} {
+      allow get, list: if isOwnerAdmin();
+      allow write: if false;
+    }
+
+    match /player_reports/{reportId} {
+      allow get, list: if isOwnerAdmin() || (isSignedIn() && resource.data.reporterUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /game_events/{eventId} {
+      allow get, list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /app_config/{configId} {
+      allow get, list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /{path=**}/transactions/{txId} {
+      allow read: if isOwnerAdmin();
+    }
+  }
+}
